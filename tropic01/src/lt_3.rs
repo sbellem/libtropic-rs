@@ -19,8 +19,8 @@ use crate::lt_2::l2_send_encrypted_cmd;
 
 #[derive(Clone, Debug)]
 pub struct DecryptedL3CommandPacket<'a> {
-    id: u8,
-    data: &'a [&'a [u8]],
+    pub id: u8,
+    pub data: &'a [&'a [u8]],
 }
 
 impl<'a> DecryptedL3CommandPacket<'a> {
@@ -31,10 +31,10 @@ impl<'a> DecryptedL3CommandPacket<'a> {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct EncryptedL3CommandPacket<'a> {
-    cmd_size: U16,
-    data: &'a [u8],
-    tag: [u8; L3_TAG_SIZE],
+pub struct EncryptedL3CommandPacket<'a> {
+    pub cmd_size: U16,
+    pub data: &'a [u8],
+    pub tag: [u8; L3_TAG_SIZE],
 }
 
 impl<'a> EncryptedL3CommandPacket<'a> {

@@ -32,6 +32,7 @@ pub use crate::lt_3::EccOrigin;
 pub use crate::lt_3::MCOUNTER_VALUE_MAX;
 pub use crate::lt_3::MCounterIndex;
 pub use crate::lt_3::DecryptedL3CommandPacket;
+pub use crate::lt_3::EncryptedL3CommandPacket;
 pub use crate::lt_3::L3CmdId;
 
 pub mod common;
@@ -42,6 +43,7 @@ pub mod keys;
 mod lt_1;
 mod lt_2;
 mod lt_3;
+mod lt_l3_remote;
 
 /// Max number of retries when reading from chip
 const L1_READ_MAX_TRIES: usize = 50;
@@ -303,6 +305,7 @@ struct Session {
 }
 
 impl Session {
+    //) -> Result<&[u8], Error> {
     fn new(encrypt: Aes256GcmKey, decrypt: Aes256GcmKey) -> Self {
         Self {
             iv: Nonce::default(),

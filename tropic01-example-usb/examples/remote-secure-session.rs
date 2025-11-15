@@ -8,6 +8,7 @@ use std::env;
 
 use rand_core::OsRng;
 use tropic01::Tropic01;
+use tropic01::RemoteTropic01;
 use tropic01::Error;
 use tropic01::X25519Dalek;
 use tropic01::process_handshake;
@@ -42,36 +43,14 @@ async fn main() -> Result<(), anyhow::Error> {
     );
 
     let usb_device = UsbDevice::new(&port_name, baud_rate)?;
-    let mut tropic = Tropic01::new(usb_device);
+    let mut bob_mcu = Tropic01::new(usb_device);
 
     // Alice generates the secrets and their public values
     let csprng = OsRng;
     let ehpriv = StaticSecret::random_from_rng(csprng);
     let ehpub = PublicKey::from(&ehpriv);
-    let sh0pub = SH0PUB_PROD.into();
-    let sh0priv = SH0PRIV_PROD.into();
 
-    // Alice sends over only the public values to Bob, who will initiate a handshake
-    // with tropic01
-    //
-    // Alice send(ehpub, pairing_key_index) --> Bob
-    let pairing_key_index = 0;
-
-    // Bob initiates handshake and sends the response to Alice
-    // Bob also retrieves the certificate chain and sends it to Alice
-    let handshake_response = tropic.handshake_req::<X25519Dalek>(ehpub, pairing_key_index)?;
-    
-    // Bob send(etpub, ttauth) --> Alice
-    let etpub: [u8; 32] = handshake_response
-        .etpub
-        .try_into()
-        .expect("response to contain public key (32 bytes)");
-    let ttauth: [u8; 16] = handshake_response
-        .ttauth
-        .try_into()
-        .expect("response to contain authentication tag (16 bytes)");
-    
-    let cert_chain = tropic.get_info_cert_store()?;
+    let cert_chain = bob_mcu.get_info_cert_store()?;
     
     // Bob send(cert_chain) --> Alice
 
@@ -81,32 +60,51 @@ async fn main() -> Result<(), anyhow::Error> {
     let stpub_bytes = cert_chain.stpub()?;
     let stpub = x25519_dalek::PublicKey::from(stpub_bytes);
 
+    // Alice sends over only the public values to Bob, who will initiate a handshake
+    // with tropic01
+    //
+    // Alice send(ehpub, pairing_key_index) --> Bob
+    let pairing_key_index = 0;
+
+    // Bob initiates handshake and sends the response to Alice
+    // Bob also retrieves the certificate chain and sends it to Alice
+    let handshake_response = bob_mcu.handshake_req::<X25519Dalek>(ehpub, pairing_key_index)?;
+    
+    // Bob send(etpub, ttauth) --> Alice
+    //let etpub: [u8; 32] = handshake_response
+    //    .etpub
+    //    .try_into()
+    //    .expect("response to contain public key (32 bytes)");
+    //let ttauth: [u8; 16] = handshake_response
+    //    .ttauth
+    //    .try_into()
+    //    .expect("response to contain authentication tag (16 bytes)");
+    
     // Alice now handles the handshake response
-    let (kcmd, kres) = process_handshake(
+    let mut alice = RemoteTropic01::new();
+    let sh0pub: PublicKey = SH0PUB_PROD.into();
+    let sh0priv: StaticSecret = SH0PRIV_PROD.into();
+    let _ = alice.remote_session_start(
         &X25519Dalek,
-        etpub.into(),
-        ehpub,
-        ehpriv,
         sh0pub,
         sh0priv,
-        stpub.into(),
-        ttauth,
+        ehpub,
+        ehpriv,
+        stpub,
         pairing_key_index,
-    ).unwrap();
-    //.map_err(|_| Error::HandshakeFailed)?;
+        handshake_response,
+    );
+    let encrypted_cmd = alice.get_random_value_cmd(7);
+    println!("Alice's encrypted command packets can be sent to Bob: {:?}", encrypted_cmd);
 
-    let remote_session = RemoteSession::new(kcmd, kres);
-    println!("remote session nonce: {:?}", remote_session.nonce());
-
-    // Alice now has a remote session object with which she can encrypt and
-    // decrypt L3 commands
+    // TODO:
     //
-    // Alice will now encrypt an L3 command to get a random value
-    let n = 7;
-    let data = [&[n][..]];
-    let cmd_raw = DecryptedL3CommandPacket::new(L3CmdId::RandomValueGet as u8, &data[..]);
+    // 1. Alice send encrypted command to Bob
+    // 2. Bob's MCU sends encrypted command packets to tropic01 via an L2 request
+    // 3. Bob receives tropic01's encrypted response and sends it to Alice
+    // 4. Alice decrypts the response
 
-    //let res = tropic.get_random_value(6)?;
+    //let res = bob_mcu.get_random_value(6)?;
     //println!("random value get: {res:x?}");
 
     Ok(())
