@@ -18,7 +18,7 @@ use crate::lt_2::l2_receive_encrypted_cmd;
 use crate::lt_2::l2_send_encrypted_cmd;
 
 #[derive(Clone, Debug)]
-struct DecryptedL3CommandPacket<'a> {
+pub struct DecryptedL3CommandPacket<'a> {
     id: u8,
     data: &'a [&'a [u8]],
 }
@@ -56,7 +56,7 @@ impl<'a> EncryptedL3CommandPacket<'a> {
 
 #[derive(Debug)]
 #[repr(u8)]
-enum L3CmdId {
+pub enum L3CmdId {
     Ping = 0x01,
     RandomValueGet = 0x50,
     EccKeyGenerate = 0x60,

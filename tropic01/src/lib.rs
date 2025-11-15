@@ -25,11 +25,14 @@ pub use crate::lt_2::ResponseStatus;
 pub use crate::lt_2::SleepReq;
 pub use crate::lt_2::StartupReq;
 pub use crate::lt_2::X509Certificate;
+pub use crate::lt_2::process_handshake;
 pub use crate::lt_3::EccCurve;
 pub use crate::lt_3::EccKeyReadResponse;
 pub use crate::lt_3::EccOrigin;
 pub use crate::lt_3::MCOUNTER_VALUE_MAX;
 pub use crate::lt_3::MCounterIndex;
+pub use crate::lt_3::DecryptedL3CommandPacket;
+pub use crate::lt_3::L3CmdId;
 
 pub mod common;
 mod crc16;
@@ -113,6 +116,22 @@ impl<SPI: SpiDevice, CS: OutputPin> Tropic01<SPI, CS> {
             cs: Some(cs),
             session: self.session,
         })
+    }
+}
+
+/// Remote Tropic01 driver
+pub struct RemoteTropic01 {
+    l3_buf: ArrayVec<u8, L3_FRAME_MAX_SIZE>,
+    session: Option<Session>,
+}
+
+impl RemoteTropic01 {
+    /// TODO
+    pub fn new() -> Self {
+        Self {
+            l3_buf: ArrayVec::new(),
+            session: None,
+        }
     }
 }
 
@@ -246,7 +265,7 @@ where
 
 /// 256-bit key
 #[derive(Zeroize)]
-struct Aes256GcmKey([u8; 32]);
+pub struct Aes256GcmKey([u8; 32]);
 
 impl AsRef<[u8]> for Aes256GcmKey {
     fn as_ref(&self) -> &[u8] {
@@ -290,6 +309,27 @@ impl Session {
             encrypt,
             decrypt,
         }
+    }
+}
+
+#[derive(Zeroize)]
+pub struct RemoteSession {
+    iv: Nonce,
+    encrypt: Aes256GcmKey,
+    decrypt: Aes256GcmKey,
+}
+
+impl RemoteSession {
+    pub fn new(encrypt: Aes256GcmKey, decrypt: Aes256GcmKey) -> Self {
+        Self {
+            iv: Nonce::default(),
+            encrypt,
+            decrypt,
+        }
+    }
+
+    pub fn nonce(&self) -> &[u8] {
+        self.iv.as_ref()
     }
 }
 

@@ -260,11 +260,11 @@ pub enum SleepReq {
 }
 
 #[derive(Debug, Nom)]
-struct HandShakeResponse<'a> {
+pub struct HandShakeResponse<'a> {
     #[nom(Take = "32")]
-    etpub: &'a [u8],
+    pub etpub: &'a [u8],
     #[nom(Take = "16")]
-    ttauth: &'a [u8],
+    pub ttauth: &'a [u8],
 }
 
 impl<SPI: SpiDevice, CS: OutputPin> Tropic01<SPI, CS> {
@@ -539,7 +539,7 @@ impl<SPI: SpiDevice, CS: OutputPin> Tropic01<SPI, CS> {
         Ok(())
     }
 
-    fn handshake_req<X: X25519>(
+    pub fn handshake_req<X: X25519>(
         &mut self,
         ehpub: X::PublicKey,
         pkey_index: u8,
@@ -724,7 +724,7 @@ fn get_info_req<'a, SPI: SpiDevice, CS: OutputPin>(
 }
 
 #[expect(clippy::too_many_arguments)]
-fn process_handshake<X: X25519>(
+pub fn process_handshake<X: X25519>(
     x25519: &X,
     etpub: X::PublicKey,
     ehpub: X::PublicKey,
