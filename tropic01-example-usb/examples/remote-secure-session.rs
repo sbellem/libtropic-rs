@@ -1,9 +1,19 @@
 /// Example to start a remote secure session
 /// 
-/// Proof-of-concept: Alice, a remote user, sends a request to Bob, for
+/// Proof-of-concept: Alice, a remote user, sends a request to Bob, for a
 /// random value, from his tropic01 secure element. Alice does not trust
 /// Bob to pass her request with integrity, and hence wants to send the
 /// command to the remote secure element herself.
+///
+/// In order to achieve this, Alice generates herself the following keys, used
+/// to establish a secure channel between Bob's MCU and tropic01.
+///
+/// 1. Pairing key pair: (sh0pub, sh0priv)
+/// 2. ephemeral key pair: (ehpub, ehpriv)
+///
+/// IMPORTANT Limitation: tropic01 only has 4 pairing key slots, which means, that this
+/// protocol would only allow Bob to communicate with 4 users! :(
+///
 use std::env;
 
 use rand_core::OsRng;
@@ -50,6 +60,7 @@ async fn main() -> Result<(), anyhow::Error> {
     let ehpriv = StaticSecret::random_from_rng(csprng);
     let ehpub = PublicKey::from(&ehpriv);
 
+    // Bob retrieves the certificate chain and sends it to Alice
     let cert_chain = bob_mcu.get_info_cert_store()?;
     
     // Bob send(cert_chain) --> Alice
@@ -67,18 +78,7 @@ async fn main() -> Result<(), anyhow::Error> {
     let pairing_key_index = 0;
 
     // Bob initiates handshake and sends the response to Alice
-    // Bob also retrieves the certificate chain and sends it to Alice
     let handshake_response = bob_mcu.handshake_req::<X25519Dalek>(ehpub, pairing_key_index)?;
-    
-    // Bob send(etpub, ttauth) --> Alice
-    //let etpub: [u8; 32] = handshake_response
-    //    .etpub
-    //    .try_into()
-    //    .expect("response to contain public key (32 bytes)");
-    //let ttauth: [u8; 16] = handshake_response
-    //    .ttauth
-    //    .try_into()
-    //    .expect("response to contain authentication tag (16 bytes)");
     
     // Alice now handles the handshake response
     let mut alice = RemoteTropic01::new();
