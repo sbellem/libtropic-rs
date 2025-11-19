@@ -622,7 +622,8 @@ fn l2_transfer_helper<'a, SPI: SpiDevice, CS: OutputPin>(
     Err(Error::InvalidL2Response)
 }
 
-pub(super) fn l2_send_encrypted_cmd<'a, SPI: SpiDevice, CS: OutputPin>(
+//pub(super) fn l2_send_encrypted_cmd<'a, SPI: SpiDevice, CS: OutputPin>(
+pub fn l2_send_encrypted_cmd<'a, SPI: SpiDevice, CS: OutputPin>(
     req: EncryptedL3CommandPacket<'_>,
     l2_buf: &'a mut [u8],
     spi: &'a mut SPI,

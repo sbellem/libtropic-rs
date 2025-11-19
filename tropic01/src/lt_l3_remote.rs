@@ -17,6 +17,9 @@ use crate::lt_2::process_handshake;
 use crate::lt_3::DecryptedL3CommandPacket;
 use crate::lt_3::EncryptedL3CommandPacket;
 use crate::lt_3::L3CmdId;
+use crate::lt_3::L3ResultPacket;
+use crate::lt_3::L3ResultData;
+use crate::lt_3::L3ResultStatus;
 
 
 /// Any type of error which may occur for the remote party
@@ -40,6 +43,10 @@ pub enum RemoteError {
     NoSession,
     #[display("Request exceeded allowed max size")]
     RequestExceedsSize,
+    #[display("The key in the requested slot does not exist")]
+    InvalidKey,
+    #[display("Insufficient user access privileges")]
+    Unauthorized,
 }
 
 impl RemoteTropic01 {
@@ -127,6 +134,14 @@ impl RemoteTropic01 {
         };
         
         Ok(cmd)
+    }
+    /*
+    fn decrypt_l3_response (
+        &mut self,
+        packet: L3ResultPacket<'_>,
+    ) -> Result<L3ResultData<'_>, RemoteError>
+    {
+        let session = self.session.as_mut().ok_or_else(|| RemoteError::NoSession)?;
 
         // XXX l2 command not handle by remote
         //l2_send_encrypted_cmd(cmd, &mut self.l2_buf, &mut self.spi, &mut self.cs)?;
@@ -149,26 +164,26 @@ impl RemoteTropic01 {
         //let l3_buf_len = self.l3_buf.len();
         //let (l3_buf, tag) = self.l3_buf.split_at_mut(l3_buf_len - L3_TAG_SIZE);
 
-        //aesgcm_decrypt(&session.decrypt, &session.iv, b"", tag, l3_buf)
-        //    .map_err(Error::Decryption)?;
+        aesgcm_decrypt(&session.decrypt, &session.iv, b"", packet._tag, packet._ciphertext)
+            .map_err(Error::Decryption)?;
 
-        //session.iv.wrapping_inc();
+        session.iv.wrapping_inc();
 
-        //let res = L3ResultData::from_bytes(l3_buf)?;
+        let res = L3ResultData::from_bytes(packet._ciphertext)?;
 
-        //match res.result {
-        //    L3ResultStatus::Ok => (),
-        //    L3ResultStatus::Fail => return Err(Error::L3CmdFailed),
-        //    L3ResultStatus::InvalidCmd => {
-        //        return Err(Error::InvalidL3Cmd);
-        //    },
-        //    L3ResultStatus::InvalidKey => return Err(Error::InvalidKey),
-        //    L3ResultStatus::Unauthorized => return Err(Error::Unauthorized),
-        //}
+        match res.result {
+            L3ResultStatus::Ok => (),
+            L3ResultStatus::Fail => return Err(RemoteError::L3CmdFailed),
+            L3ResultStatus::InvalidCmd => {
+                return Err(RemoteError::InvalidL3Cmd);
+            },
+            L3ResultStatus::InvalidKey => return Err(RemoteError::InvalidKey),
+            L3ResultStatus::Unauthorized => return Err(RemoteError::Unauthorized),
+        }
 
-        // Ok(res)
-        // XXX
+        Ok(res)
     }
+    */
 
     pub fn ping_cmd(
         &mut self,

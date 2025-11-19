@@ -26,6 +26,7 @@ pub use crate::lt_2::SleepReq;
 pub use crate::lt_2::StartupReq;
 pub use crate::lt_2::X509Certificate;
 pub use crate::lt_2::process_handshake;
+pub use crate::lt_2::l2_send_encrypted_cmd;
 pub use crate::lt_3::EccCurve;
 pub use crate::lt_3::EccKeyReadResponse;
 pub use crate::lt_3::EccOrigin;
@@ -34,6 +35,7 @@ pub use crate::lt_3::MCounterIndex;
 pub use crate::lt_3::DecryptedL3CommandPacket;
 pub use crate::lt_3::EncryptedL3CommandPacket;
 pub use crate::lt_3::L3CmdId;
+pub use crate::lt_3::L3ResultPacket;
 
 pub mod common;
 mod crc16;
