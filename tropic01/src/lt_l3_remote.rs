@@ -3,6 +3,7 @@ use zerocopy::IntoBytes;
 use zerocopy::little_endian::U16;
 
 use crate::Error;
+use crate::ParsingError;
 use crate::FromBytes;
 use crate::L3_CMD_DATA_SIZE_MAX;
 use crate::L3_RES_SIZE_SIZE;
@@ -47,6 +48,14 @@ pub enum RemoteError {
     InvalidKey,
     #[display("Insufficient user access privileges")]
     Unauthorized,
+    #[display("Parsing L3 response failed: {_0}")]
+    ParsingError(ParsingError),
+}
+
+impl From<ParsingError> for RemoteError {
+    fn from(other: ParsingError) -> Self {
+        Self::ParsingError(other)
+    }
 }
 
 impl RemoteTropic01 {
@@ -135,11 +144,12 @@ impl RemoteTropic01 {
         
         Ok(cmd)
     }
-    /*
-    fn decrypt_l3_response (
+    pub fn decrypt_l3_response<'a>(
         &mut self,
-        packet: L3ResultPacket<'_>,
-    ) -> Result<L3ResultData<'_>, RemoteError>
+        //packet: L3ResultPacket<'_>,
+        ciphertext: &'a mut [u8],
+        tag: &mut [u8],
+    ) -> Result<L3ResultData<'a>, RemoteError>
     {
         let session = self.session.as_mut().ok_or_else(|| RemoteError::NoSession)?;
 
@@ -164,12 +174,12 @@ impl RemoteTropic01 {
         //let l3_buf_len = self.l3_buf.len();
         //let (l3_buf, tag) = self.l3_buf.split_at_mut(l3_buf_len - L3_TAG_SIZE);
 
-        aesgcm_decrypt(&session.decrypt, &session.iv, b"", packet._tag, packet._ciphertext)
-            .map_err(Error::Decryption)?;
+        aesgcm_decrypt(&session.decrypt, &session.iv, b"", tag, ciphertext)
+            .map_err(RemoteError::Decryption)?;
 
         session.iv.wrapping_inc();
 
-        let res = L3ResultData::from_bytes(packet._ciphertext)?;
+        let res = L3ResultData::from_bytes(ciphertext)?;
 
         match res.result {
             L3ResultStatus::Ok => (),
@@ -183,7 +193,6 @@ impl RemoteTropic01 {
 
         Ok(res)
     }
-    */
 
     pub fn ping_cmd(
         &mut self,

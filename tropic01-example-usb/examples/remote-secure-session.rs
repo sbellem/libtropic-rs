@@ -49,7 +49,7 @@ async fn main() -> Result<(), anyhow::Error> {
         .unwrap_or(115200);
 
     println!(
-        "Opening TS1302 dongle on {} @ {} baud",
+        "[bob] Opening TS1302 dongle on {} @ {} baud",
         port_name, baud_rate
     );
 
@@ -96,7 +96,7 @@ async fn main() -> Result<(), anyhow::Error> {
         handshake_response,
     );
     let encrypted_cmd = alice.get_random_value_cmd(7)?;
-    println!("Alice's encrypted command packets can be sent to Bob: {:?}", encrypted_cmd);
+    println!("[alice] encrypted command packets can be sent to Bob: {:?}", encrypted_cmd);
 
     // TODO:
     //
@@ -104,17 +104,20 @@ async fn main() -> Result<(), anyhow::Error> {
     // 2. Bob's MCU sends encrypted command packets to tropic01 via an L2 request
     
     //l2_send_encrypted_cmd(encrypted_cmd, &mut bob_mcu.l2_buf, &mut bob_mcu.spi, &mut bob_mcu.cs)?;
-    let l3_response_packets = bob_mcu.send_encrypted_cmd(encrypted_cmd)?;
-    println!("l3_response_packets: {:?}", l3_response_packets.to_bytes());
-    println!("l3_response_packets ciphertext: {:?}", l3_response_packets._ciphertext);
-    println!("l3_response_packets tag: {:?}", l3_response_packets._tag);
+    //let l3_response_packets = bob_mcu.send_encrypted_cmd(encrypted_cmd)?;
+    //let (ciphertext, tag, l3_result_packets) = bob_mcu.send_encrypted_cmd(encrypted_cmd)?;
+    let (ciphertext, tag) = bob_mcu.send_encrypted_cmd(encrypted_cmd)?;
+    //let l3_result_packets = bob_mcu.send_encrypted_cmd(encrypted_cmd)?;
+    //println!("l3 result packets: {:?}", l3_result_packets);
+    println!("[bob] ciphertext: {:?}", ciphertext);
+    println!("[bob] tag: {:?}", tag);
+    //println!("l3_result_packets ciphertext: {:?}", l3_result_packets._ciphertext);
+    //println!("l3_result_packets tag: {:?}", l3_result_packets._tag);
 
     // 3. Bob receives tropic01's encrypted response and sends it to Alice
     // 4. Alice decrypts the response
-
-
-    //let res = bob_mcu.get_random_value(6)?;
-    //println!("random value get: {res:x?}");
+    let decrypted_response = alice.decrypt_l3_response(ciphertext, tag);
+    println!("[alice] decrypted response: {:?}", decrypted_response);
 
     Ok(())
 }
