@@ -117,6 +117,5 @@ async fn main() -> Result<(), anyhow::Error> {
     let stpub = x25519_dalek::PublicKey::from(stpub_bytes);
     println!("stpub: {:?}", stpub);
 
-
     Ok(())
 }

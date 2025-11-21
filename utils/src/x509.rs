@@ -1,3 +1,10 @@
+use std::cmp::min;
+use std::convert::TryFrom;
+use std::env;
+use std::io;
+use std::net::Ipv4Addr;
+use std::net::Ipv6Addr;
+
 /// Show certificate information
 ///
 /// credits:
@@ -9,11 +16,6 @@ use asn1_rs::Input;
 use asn1_rs::Oid;
 use asn1_rs::Tag;
 use nom::HexDisplay;
-use std::cmp::min;
-use std::convert::TryFrom;
-use std::env;
-use std::io;
-use std::net::{Ipv4Addr, Ipv6Addr};
 use x509_parser::prelude::*;
 use x509_parser::public_key::PublicKey;
 use x509_parser::signature_algorithm::SignatureAlgorithm;
@@ -239,7 +241,8 @@ pub fn print_x509_info(x509: &X509Certificate<'_>) -> io::Result<()> {
                 },
             }
         } else {
-            // if subject is different from issuer, we cannot verify certificate without the public key of the issuer
+            // if subject is different from issuer, we cannot verify certificate without the
+            // public key of the issuer
             println!("N/A");
         }
     }

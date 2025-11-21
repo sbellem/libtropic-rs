@@ -1,4 +1,3 @@
-use aes_gcm::aead::arrayvec::ArrayVec;
 use embedded_hal::digital::ErrorType as GpioErrorType;
 use embedded_hal::digital::OutputPin;
 use embedded_hal::spi::ErrorType as SpiErrorType;
@@ -10,7 +9,7 @@ use zerocopy::little_endian::U16;
 use crate::Error;
 use crate::FromBytes;
 use crate::L3_CMD_DATA_SIZE_MAX;
-use crate::L3_FRAME_MAX_SIZE;
+//use crate::L3_FRAME_MAX_SIZE;
 use crate::L3_RES_SIZE_SIZE;
 use crate::L3_TAG_SIZE;
 use crate::Tropic01;
@@ -122,21 +121,6 @@ pub struct L3ResultPacket<'a> {
     pub _ciphertext: &'a [u8],
     pub _tag: [u8; 16],
 }
-
-//impl<'a> L3ResultPacket<'a> {
-//    /// Serialize the L3ResultPacket to bytes.
-//    ///
-//    /// Format: [size (2 bytes LE)] + [ciphertext] + [tag (16 bytes)]
-//    pub fn to_bytes(&self) -> ArrayVec<u8, { L3_FRAME_MAX_SIZE }> {
-//        let clen = self._ciphertext.len();
-//        let packet_len: usize = 2 + clen + 16;
-//        let mut bytes = ArrayVec::<u8, { L3_FRAME_MAX_SIZE }>::new();
-//        bytes.push(&self._size.to_le_bytes());
-//        bytes.push(self._ciphertext);
-//        bytes.push(&self._tag);
-//        bytes
-//    }
-//}
 
 /// Decrypted result data.
 ///
@@ -272,30 +256,39 @@ impl<SPI: SpiDevice, CS: OutputPin> Tropic01<SPI, CS> {
 
         Ok(res)
     }
-    
+
     pub fn send_encrypted_cmd(
         &mut self,
         encrypted_packet: EncryptedL3CommandPacket<'_>,
-    //) -> Result<L3ResultPacket<'_>, Error<<SPI as SpiErrorType>::Error, <CS as GpioErrorType>::Error>> {
-    //) -> Result<ArrayVec<u8, L3_FRAME_MAX_SIZE>, Error<<SPI as SpiErrorType>::Error, <CS as GpioErrorType>::Error>> {
-    ) -> Result<(&mut [u8], &mut [u8]), Error<<SPI as SpiErrorType>::Error, <CS as GpioErrorType>::Error>> {
-        l2_send_encrypted_cmd(encrypted_packet, &mut self.l2_buf, &mut self.spi, &mut self.cs)?;
-        let l3_result_packets = l2_receive_encrypted_cmd(
+        //) -> Result<L3ResultPacket<'_>, Error<<SPI as SpiErrorType>::Error, <CS as
+        //) GpioErrorType>::Error>> { -> Result<ArrayVec<u8, L3_FRAME_MAX_SIZE>, Error<<SPI
+        //) as SpiErrorType>::Error, <CS as GpioErrorType>::Error>> {
+    ) -> Result<
+        (&mut [u8], &mut [u8]),
+        Error<<SPI as SpiErrorType>::Error, <CS as GpioErrorType>::Error>,
+    > {
+        l2_send_encrypted_cmd(
+            encrypted_packet,
+            &mut self.l2_buf,
+            &mut self.spi,
+            &mut self.cs,
+        )?;
+        let _l3_result_packets = l2_receive_encrypted_cmd(
             &mut self.l2_buf,
             &mut self.l3_buf,
             &mut self.spi,
             &mut self.cs,
         )?;
-        //Ok(l3_result_packets)
+        //Ok(_l3_result_packets)
         //let l3_buf = self.l3_buf.as_slice();
         debug_assert!(self.l3_buf.len() > L3_RES_SIZE_SIZE + L3_TAG_SIZE);
         self.l3_buf.drain(0..L3_RES_SIZE_SIZE);
         let l3_buf_len = self.l3_buf.len();
         let (l3_buf, tag) = self.l3_buf.split_at_mut(l3_buf_len - L3_TAG_SIZE);
 
-        //Ok((l3_buf, tag, l3_result_packets))
+        //Ok((l3_buf, tag, _l3_result_packets))
         Ok((l3_buf, tag))
-        //Ok(l3_result_packets)
+        //Ok(_l3_result_packets)
     }
 
     pub fn ping(

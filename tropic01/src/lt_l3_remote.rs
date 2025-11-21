@@ -1,27 +1,25 @@
-use nom_derive::Nom;
-use zerocopy::IntoBytes;
+//use nom_derive::Nom;
+//use zerocopy::IntoBytes;
 use zerocopy::little_endian::U16;
 
-use crate::Error;
-use crate::ParsingError;
 use crate::FromBytes;
 use crate::L3_CMD_DATA_SIZE_MAX;
-use crate::L3_RES_SIZE_SIZE;
-use crate::L3_TAG_SIZE;
+//use crate::L3_RES_SIZE_SIZE;
+//use crate::L3_TAG_SIZE;
+use crate::ParsingError;
 use crate::RemoteTropic01;
 use crate::crypto::CryptoError;
+use crate::crypto::X25519;
 use crate::crypto::aesgcm_decrypt;
 use crate::crypto::aesgcm_encrypt;
-use crate::crypto::X25519;
 use crate::lt_2::HandShakeResponse;
 use crate::lt_2::process_handshake;
 use crate::lt_3::DecryptedL3CommandPacket;
 use crate::lt_3::EncryptedL3CommandPacket;
 use crate::lt_3::L3CmdId;
-use crate::lt_3::L3ResultPacket;
 use crate::lt_3::L3ResultData;
+//use crate::lt_3::L3ResultPacket;
 use crate::lt_3::L3ResultStatus;
-
 
 /// Any type of error which may occur for the remote party
 #[derive(Debug, derive_more::Display, derive_more::Error)]
@@ -110,12 +108,14 @@ impl RemoteTropic01 {
         Ok(())
     }
 
-    fn encrypt_l3_cmd (
+    fn encrypt_l3_cmd(
         &mut self,
         packet: DecryptedL3CommandPacket<'_>,
-    ) -> Result<EncryptedL3CommandPacket<'_>, RemoteError>
-    {
-        let session = self.session.as_mut().ok_or_else(|| RemoteError::NoSession)?;
+    ) -> Result<EncryptedL3CommandPacket<'_>, RemoteError> {
+        let session = self
+            .session
+            .as_mut()
+            .ok_or_else(|| RemoteError::NoSession)?;
         self.l3_buf.clear();
 
         self.l3_buf
@@ -141,17 +141,20 @@ impl RemoteTropic01 {
             data: &self.l3_buf,
             tag,
         };
-        
+
         Ok(cmd)
     }
+
     pub fn decrypt_l3_response<'a>(
         &mut self,
         //packet: L3ResultPacket<'_>,
         ciphertext: &'a mut [u8],
         tag: &mut [u8],
-    ) -> Result<L3ResultData<'a>, RemoteError>
-    {
-        let session = self.session.as_mut().ok_or_else(|| RemoteError::NoSession)?;
+    ) -> Result<L3ResultData<'a>, RemoteError> {
+        let session = self
+            .session
+            .as_mut()
+            .ok_or_else(|| RemoteError::NoSession)?;
 
         // XXX l2 command not handle by remote
         //l2_send_encrypted_cmd(cmd, &mut self.l2_buf, &mut self.spi, &mut self.cs)?;
@@ -194,10 +197,7 @@ impl RemoteTropic01 {
         Ok(res)
     }
 
-    pub fn ping_cmd(
-        &mut self,
-        data: &[u8],
-    ) -> Result<EncryptedL3CommandPacket<'_>, RemoteError> {
+    pub fn ping_cmd(&mut self, data: &[u8]) -> Result<EncryptedL3CommandPacket<'_>, RemoteError> {
         if data.len() > L3_CMD_DATA_SIZE_MAX {
             return Err(RemoteError::RequestExceedsSize);
         }
