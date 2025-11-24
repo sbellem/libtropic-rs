@@ -1,6 +1,14 @@
 # TROPIC01 USB example
 A small example to interact with the USB dongle with libtropic-rs.
 
+> [!IMPORTANT]
+>
+> Your user must be part of the `dialout` group.
+>
+> ```bash
+> sudo usermod -aG dialout $USER
+> ```
+
 
 ## Development Environment
 The `flake.nix` file under project's root, can be used a manage a
@@ -22,7 +30,11 @@ Current examples are under the [./examples](./examples) directory, and include:
 * `get-device-pubkey` to read the public key from the device certificate
 * `show-chip-id` to read the chip identification data, such as the unique serial number
 * `verify-certs` to read the certificate chain, validate it, and veritfy the signatures
-
+* `ecc-key-gen` to generate an ecc key pair and sign a message
+* `mcounter` to initialize a counter and update (decrement) it
+* `secure-session` to establish a secure session between the host and tropic01
+* `remote-secure-session` to establish a remote secure session between a remote user and tropic01
+* `verify-firmware` to verify the certificate chain
 
 ### Show Chip Identification Information
 
@@ -30,7 +42,10 @@ Current examples are under the [./examples](./examples) directory, and include:
 cargo run --example show-chip-id
 ```
 
-**Example output:**
+<details>
+<summary>
+Example output
+</summary>
 
 ```bash
 Opening TS1302 dongle on /dev/ttyACM0 @ 115200 baud
@@ -62,6 +77,8 @@ Prov specification tag: 0x7deda870
 Batch ID: 0x1905090d00
 ```
 
+</details>
+
 ### Verify Certificate Chain Information
 This currently shows the information of the certificate chain, validates it,
 and verifies the signature of the self-signed root certificate.
@@ -69,7 +86,11 @@ and verifies the signature of the self-signed root certificate.
 ```bash
 cargo run --example verify-certs
 ```
-**Example output:**
+
+<details>
+<summary>
+Example output
+</summary>
 
 ```bash
 Opening TS1302 dongle on /dev/ttyACM0 @ 115200 baud
@@ -286,3 +307,5 @@ Structure validation status: Ok
 
 Signature verification: OK
 ```
+
+</details>
